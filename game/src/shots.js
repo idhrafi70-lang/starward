@@ -59,6 +59,7 @@ export function applyShot(state, name) {
     const nimbus = planetAt(world, state.time, 'nimbus');
     placeShipNear(state, nimbus.x - 260, nimbus.y + 190, -0.6);
     state.scanFx = { x: nimbus.x, y: nimbus.y, range: PHYSICS.scanRange, life: 0.45, maxLife: 0.9 };
+    state.mineFx = { x: nimbus.x, y: nimbus.y, resource: 'data', total: 6 };
     seedLog(state, [
       [742, 'Mining NIMBUS — DATA signals flowing into the hold.', 'harvest'],
       [690, 'Surveyed VERDANT — Jungle World. DATA signals detected. Bioluminescent forests hum with signals no one has decoded.', 'discovery'],

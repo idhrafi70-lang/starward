@@ -37,6 +37,7 @@ export function createGame(seed = 7) {
     toastUntil: 0,
     nearTarget: null,
     scanFx: null,
+    mineFx: null, // live mining beam: {x, y, resource, total} while E is held
     scanCooldown: 0,
     cam: { x: ship.x, y: ship.y, zoom: 0.85 },
     sfx: (name) => playSfx(name),
@@ -156,7 +157,18 @@ function updatePlaying(state, dt) {
   }
   if (held(input, 'e') && nearMine && nearMine.body.type === 'planet') {
     const got = harvestTick(state, nearMine.body, dt);
-    if (got > 0 && Math.random() < dt * 6) playSfx('harvest');
+    if (got > 0) {
+      state.mineFx = {
+        x: nearMine.body.x, y: nearMine.body.y,
+        resource: nearMine.body.resource,
+        total: (state.mineFx && state.mineFx.resource === nearMine.body.resource ? state.mineFx.total : 0) + got,
+      };
+      if (Math.random() < dt * 6) playSfx('harvest');
+    } else {
+      state.mineFx = null;
+    }
+  } else {
+    state.mineFx = null;
   }
 
   // Dock / refuel.

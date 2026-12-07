@@ -6,6 +6,7 @@ import { VIEW_W, VIEW_H, PALETTE, PHYSICS, FLARES } from './config.js';
 import { allBodies, bodyPos } from './world.js';
 import { formatClock, clamp } from './random.js';
 import { currentMission, missionProgress } from './missions.js';
+import { currentObjective, formatDistance } from './objectives.js';
 import { shipSpeed } from './ship.js';
 
 function roundRect(ctx, x, y, w, h, r) {
@@ -362,6 +363,90 @@ function drawRangeHint(ctx, cam, ship, target) {
   ctx.setLineDash([]);
 }
 
+// The objective compass: a gold marker that always points at the place the
+// current mission wants next — a pulsing diamond when it is on screen, an
+// edge arrow with a distance when it is not.
+function drawObjectiveMarker(ctx, cam, state) {
+  if (state.screen !== 'playing') return;
+  const obj = currentObjective(state);
+  if (!obj) return;
+  const p = toScreen(cam, obj.body.x, obj.body.y);
+  const pulse = 0.65 + 0.35 * Math.sin(state.time * 3);
+  const tag = `◈ ${obj.label} · ${formatDistance(obj.distance)}`;
+  const onScreen = p.x > 90 && p.x < VIEW_W - 90 && p.y > 130 && p.y < VIEW_H - 100;
+  ctx.save();
+  ctx.globalAlpha = pulse;
+  if (onScreen) {
+    const my = p.y - obj.body.radius * cam.zoom - 30;
+    ctx.strokeStyle = PALETTE.hudAccent;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(p.x, my - 9);
+    ctx.lineTo(p.x + 8, my);
+    ctx.lineTo(p.x, my + 9);
+    ctx.lineTo(p.x - 8, my);
+    ctx.closePath();
+    ctx.stroke();
+    text(ctx, tag, clamp(p.x, 140, VIEW_W - 140), my - 16, 11, PALETTE.hudAccent, 'center', '800');
+  } else {
+    // Clamp the direction to the screen edge and point outward at the target.
+    const cx = VIEW_W / 2;
+    const cy = VIEW_H / 2;
+    const dx = p.x - cx;
+    const dy = p.y - cy;
+    const m = { left: 74, right: VIEW_W - 74, top: 118, bottom: VIEW_H - 98 };
+    let t = Infinity;
+    if (dx > 0) t = Math.min(t, (m.right - cx) / dx);
+    if (dx < 0) t = Math.min(t, (m.left - cx) / dx);
+    if (dy > 0) t = Math.min(t, (m.bottom - cy) / dy);
+    if (dy < 0) t = Math.min(t, (m.top - cy) / dy);
+    const ex = cx + dx * t;
+    const ey = cy + dy * t;
+    const ang = Math.atan2(dy, dx);
+    ctx.translate(ex, ey);
+    ctx.rotate(ang);
+    ctx.fillStyle = PALETTE.hudAccent;
+    ctx.beginPath();
+    ctx.moveTo(15, 0);
+    ctx.lineTo(-9, -10);
+    ctx.lineTo(-9, 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.rotate(-ang);
+    ctx.translate(-ex, -ey);
+    // Label on the clear side of the arrow: above it on the top edge (so it
+    // never sits on the discovery toast), below it everywhere else.
+    const labelY = ey <= m.top + 1 ? ey - 26 : ey + 28;
+    text(ctx, tag, clamp(ex, 140, VIEW_W - 140), labelY, 11, PALETTE.hudAccent, 'center', '800');
+  }
+  ctx.restore();
+}
+
+// The mining beam: while the hold is filling, a gold tether runs from the
+// Kestrel to the planet and the running total rides beside the ship.
+function drawMineBeam(ctx, cam, state) {
+  const fx = state.mineFx;
+  if (!fx || state.screen !== 'playing') return;
+  const from = toScreen(cam, state.ship.x, state.ship.y);
+  const to = toScreen(cam, fx.x, fx.y);
+  const flick = 0.55 + 0.25 * Math.sin(state.time * 14);
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 209, 102, ${flick})`;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.moveTo(from.x, from.y);
+  ctx.lineTo(to.x, to.y);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = 'rgba(255, 209, 102, 0.9)';
+  ctx.beginPath();
+  ctx.arc(to.x, to.y, 4, 0, Math.PI * 2);
+  ctx.fill();
+  text(ctx, `+${Math.floor(fx.total)} ${fx.resource.toUpperCase()}`, from.x + 26, from.y - 18, 13, PALETTE.hudAccent, 'left', '800');
+  ctx.restore();
+}
+
 // ---------- HUD ----------
 
 function drawHud(ctx, state) {
@@ -600,8 +685,10 @@ export function render(ctx, state, cam) {
     else drawAnomaly(ctx, cam, b, time);
   }
   drawRangeHint(ctx, cam, state.ship, state.nearTarget);
+  drawObjectiveMarker(ctx, cam, state);
   drawShip(ctx, cam, state.ship, time);
   drawScanRing(ctx, cam, state.scanFx);
+  drawMineBeam(ctx, cam, state);
 
   if (state.screen === 'title') {
     drawTitle(ctx, state);

@@ -12,7 +12,8 @@ You are the captain of the survey ship **Kestrel**, charting the seeded Veyra sy
 
 - **Fly with thrust and drift** — W to burn the main engine, A/D to steer, S to retro-brake, or click anywhere to set an autopilot waypoint.
 - **Fuel is a decision** — thrust burns it, docking at HELIOS GATE refills it, and ice can be converted into fuel (C) mid-route.
-- **Scan and mine** — press E near a planet to survey it, hold E to mine ore, ice and data into a limited hold.
+- **Scan and mine** — press E near a planet to survey it, hold E to mine ore, ice and data into a limited hold. While you mine, a gold beam tethers the ship to the planet and the running total rides beside you.
+- **Objective compass** — a gold marker always points at the place the current mission wants next: the nearest unsurveyed world, the nearest planet holding the ore or ice you still need, THE ECHO, then the way home — with its distance in units.
 - **An expedition log** records every discovery, flare warning and stage.
 - **Three missions** — survey 3 worlds, stock the hold (30 ore + 20 ice), then scan THE ECHO, recover its artifact and bring it home.
 - **Solar flares** sweep the system on a timer: shelter near HELIOS GATE or take hull damage.
@@ -28,7 +29,7 @@ Or open `game/index.html` directly in a desktop browser.
 
 ## Layout
 
-- `game/index.html` — the page; `game/src/` — one file per job: `config.js` (constants & content), `random.js` (seeded RNG), `world.js` (the Veyra system), `ship.js` (flight physics), `input.js` (keyboard + mouse), `scan.js` (scanning, mining, log), `missions.js` (mission chain & flares), `audio.js` (synth SFX), `render.js` (all canvas drawing), `main.js` (loop & states), `shots.js` (deterministic screenshot scenes).
+- `game/index.html` — the page; `game/src/` — one file per job: `config.js` (constants & content), `random.js` (seeded RNG), `world.js` (the Veyra system), `ship.js` (flight physics), `input.js` (keyboard + mouse), `scan.js` (scanning, mining, log), `missions.js` (mission chain & flares), `objectives.js` (mission target & compass), `audio.js` (synth SFX), `render.js` (all canvas drawing), `main.js` (loop & states), `shots.js` (deterministic screenshot scenes).
 - `main.ts` — the hand-in program: copies `game/` and `screenshots/` to `/output` and writes `dossier.json` with `vendor/makefun-game.ts`.
 - `screenshots/` — 4 real renders of the game's own code (cover first).
 
