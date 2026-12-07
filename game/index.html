@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STARWARD — Expedition of the Kestrel</title>
+<style>
+  html, body {
+    margin: 0; padding: 0; background: #04060f; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: system-ui, sans-serif;
+  }
+  canvas {
+    width: min(1280px, 100vw); height: auto; aspect-ratio: 16 / 9;
+    background: #050914; display: block;
+  }
+</style>
+</head>
+<body>
+<canvas id="game" width="1280" height="720"></canvas>
+<script type="module">
+  import { createGame, runGame } from './src/main.js';
+  import { applyShot } from './src/shots.js';
+  import { render } from './src/render.js';
+
+  const params = new URLSearchParams(location.search);
+  const shot = params.get('shot');
+  const seed = Number(params.get('seed') || 7);
+  const state = createGame(seed);
+
+  if (shot) {
+    // Deterministic screenshot mode: one fixed moment, rendered once.
+    applyShot(state, shot);
+    render(document.getElementById('game').getContext('2d'), state, state.cam);
+    document.title = `STARWARD — shot ${shot}`;
+  } else {
+    runGame(state);
+    // Debug hook for automated play-testing; harmless in normal play.
+    window.__starward = state;
+  }
+</script>
+</body>
+</html>
